@@ -69,7 +69,12 @@ function main() {
       problems.push(`${f}: only .md, .mdx and meta.json may change`);
       continue;
     }
-    if (/meta\.json$/i.test(f)) continue; // plain data, never compiled
+    if (/meta\.json$/i.test(f)) {
+      // entries like "[Text](url)" become sidebar links
+      const local = f.startsWith(prefix) ? f.slice(prefix.length) : f;
+      for (const m of readFileSync(local, 'utf8').matchAll(/\]\(([^)]*)\)/g)) if (scriptUrl(m[1])) problems.push(`${local}: script URL in sidebar link: ${m[1]}`);
+      continue;
+    }
     const repoPath = f.startsWith(prefix) ? f : prefix + f;
     let old = '';
     try {
@@ -120,6 +125,6 @@ if (process.argv[2] === '--self-test') {
   const ok = 'Texto con `onclick` y `{x}` en código.\n\n```js\nconst a = {b: 1}\n```\n\n<Callout type="warn">Ojo</Callout>';
   if (findings(ok).length) throw new Error(`false positive: ${findings(ok)}`);
   console.log('self-test ok');
-} else if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+} else if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main();
 }
