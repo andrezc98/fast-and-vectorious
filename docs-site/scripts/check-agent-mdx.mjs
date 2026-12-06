@@ -66,8 +66,11 @@ export function metaFindings(json) {
   const walk = (v) => {
     if (typeof v === 'string') {
       // any "...](url)" string, including Fumadocs' "external:[x](url)" and "[icon][x](url)" forms
+      if (!v.includes('](')) return;
+      if (v.split('](').length > 2) return void out.push(`sidebar entry with several links: ${v.slice(0, 80)}`);
       const m = /\]\((.*)\)\s*$/s.exec(v);
-      if (m && !/^(\/(?![\/\\])|#|https?:\/\/)/i.test(m[1].trim())) out.push(`sidebar link not site-relative or http(s): ${m[1].slice(0, 80)}`);
+      const url = m ? m[1].replace(/[\u0000-\u0020\u007f-\u009f]/g, '') : '';
+      if (!m || /[[\]()]/.test(url) || !/^(\/(?![\/\\])|#|https?:\/\/)/i.test(url)) out.push(`sidebar link not site-relative or http(s): ${v.slice(0, 80)}`);
     } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
   };
   walk(JSON.parse(json));
@@ -142,7 +145,7 @@ if (process.argv[2] === '--self-test') {
   }
   const ok = 'Texto con `onclick` y `{x}` en código.\n\n```js\nconst a = {b: 1}\n```\n\n<Callout type="warn">Ojo</Callout>';
   if (findings(ok).length) throw new Error(`false positive: ${findings(ok)}`);
-  const metaBad = ['{"pages":["[x](\\u006aavascript:alert(1))"]}', '{"pages":["[x](data:text/html,1)"]}', '{"a":{"b":["[x](java\\tscript:1)"]}}', '{"pages":["external:[x](javascript:alert(1))"]}', '{"pages":["[i][x](javascript:1)"]}', '{"pages":["[x](//evil.com)"]}', '{"pages":["[x](/\\\\evil.com)"]}'];
+  const metaBad = ['{"pages":["[x](\\u006aavascript:alert(1))"]}', '{"pages":["[x](data:text/html,1)"]}', '{"a":{"b":["[x](java\\tscript:1)"]}}', '{"pages":["external:[x](javascript:alert(1))"]}', '{"pages":["[i][x](javascript:1)"]}', '{"pages":["[x](//evil.com)"]}', '{"pages":["[x](/\\\\evil.com)"]}', '{"pages":["[a](/ok)](javascript:1)"]}', '{"pages":["[x](\\t//evil.com)"]}', '{"pages":["[x](/a(b))"]}'];
   for (const j of metaBad) if (!metaFindings(j).length) throw new Error(`missed meta: ${j}`);
   if (metaFindings('{"title":"x","pages":["index","[GitHub](https://github.com/x)","[Doc](/docs/a)"]}').length) throw new Error('meta false positive');
   console.log('self-test ok');
