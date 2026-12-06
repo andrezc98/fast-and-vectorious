@@ -28,7 +28,7 @@ jobs:
         id: diff
         run: |
           before="${{ github.event.before }}"
-          if [ -z "$before" ] || ! git cat-file -e "$before" 2>/dev/null; then before=$(git rev-list --max-parents=0 HEAD | tail -1); fi
+          if [ -z "$before" ] || ! git cat-file -e "$before" 2>/dev/null; then before=$(git rev-parse HEAD~1 2>/dev/null || git rev-list --max-parents=0 HEAD | tail -1); fi  # manual runs: last commit
           echo "range=$before..${{ github.sha }}" >> "$GITHUB_OUTPUT"
           if git diff --name-only "$before" "${{ github.sha }}" | grep -qv '^docs-site/'; then echo "code=true" >> "$GITHUB_OUTPUT"; fi
           { git log --format='%h %s' "$before..${{ github.sha }}"; echo; git diff "$before" "${{ github.sha }}" -- . ':!docs-site' ':!*.lock' ':!*lock.yaml'; } | head -c 400000 > .docs-changes.diff
@@ -41,7 +41,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           npm install -g --silent @anthropic-ai/claude-code@latest
-          claude -p --max-turns 40 \
+          claude -p --model claude-haiku-5-5 --max-turns 40 \
             --allowedTools "Read,Glob,Grep,Edit(docs-site/content/**),Write(docs-site/content/**)" <<PROMPT
           You maintain the docs site in docs-site/ (Fumadocs, MDX in docs-site/content/docs, page order in meta.json files).
           Read docs-site/DOCS-GUIDE.md first and follow it.
