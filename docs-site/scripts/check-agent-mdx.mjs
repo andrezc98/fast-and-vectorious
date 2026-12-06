@@ -5,7 +5,6 @@
 // Usage (from docs-site/, after `git add docs-site/content`): node scripts/check-agent-mdx.mjs
 //        node scripts/check-agent-mdx.mjs --self-test
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -95,8 +94,8 @@ function main() {
       problems.push(`${f}: only .md, .mdx and meta.json may change`);
       continue;
     }
-    const staged = git(['show', `:${repoPath}`]); // exactly what will be committed
     try {
+      const staged = git(['show', `:${repoPath}`]); // exactly what will be committed
       if (/meta\.json$/i.test(f)) {
         for (const x of metaFindings(staged)) problems.push(`${f}: ${x}`);
         continue;
