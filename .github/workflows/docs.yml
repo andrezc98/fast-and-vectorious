@@ -64,7 +64,10 @@ jobs:
           rm -rf _clean/docs-site/content && cp -R docs-site/content _clean/docs-site/content
           cd _clean
           git add -A docs-site/content
-          if git diff --cached -U0 -- docs-site/content | grep -E '^\+\s*(import|export)\s'; then echo "agent added MDX import/export, refusing"; exit 1; fi
+          added=$(git diff --cached -U0 -- docs-site/content | grep -E '^\+' | grep -v '^+++' || true)
+          if echo "$added" | grep -E '^\+\s*(import|export)\s'; then echo "agent added MDX import/export, refusing"; exit 1; fi
+          # raw HTML that could run script in readers' browsers
+          if echo "$added" | grep -iE '<(script|iframe|object|embed|form|style|link|meta)\b|javascript:|\son[a-z]+\s*='; then echo "agent added raw HTML, refusing"; exit 1; fi
 
       - name: Commit doc changes
         working-directory: _clean
