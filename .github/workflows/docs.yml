@@ -19,7 +19,7 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -52,7 +52,7 @@ jobs:
 
       - name: Fresh checkout for build and deploy
         run: rm -rf _clean
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: _clean
           ref: ${{ github.sha }}
@@ -79,10 +79,10 @@ jobs:
             git push "$remote" HEAD:main       # pushes made with GITHUB_TOKEN do not start another run
           fi
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
