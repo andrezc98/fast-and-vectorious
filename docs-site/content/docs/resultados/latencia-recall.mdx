@@ -1,0 +1,71 @@
+---
+title: Latencia y recall
+description: Búsqueda sin filtro en los cuatro almacenes, y el efecto de ef_search en Aurora.
+---
+
+## Cómo se midió
+
+- 100.000 fragmentos de Stack Overflow en español y 8.851 de la Ley Chile, embeddings Cohere Embed v4 de 1.024 dimensiones.
+- 1.000 consultas por corpus, 3 repeticiones por celda, 20 consultas de calentamiento descartadas.
+- Recall@10 contra búsqueda exacta (NumPy) sobre los mismos vectores. Mide fidelidad a la búsqueda exacta, no relevancia para una persona.
+- Latencia vista por el cliente: un runner EC2 en la misma región y VPC, una consulta a la vez.
+- 72.000 solicitudes medidas en la corrida final, sin errores.
+
+Fuentes: [`docs/claims.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/claims.md) (C5), [`article/tables.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/tables.md), CSV por solicitud en [`results/2026-10-09/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/results/2026-10-09) y [`results/2026-10-08/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/results/2026-10-08).
+
+## Sin filtro
+
+![Sin filtro, Aurora es el más rápido y DynamoDB tiene el mejor recall](https://raw.githubusercontent.com/andrezc98/fast-and-vectorious/main/article/img/02-plain-search.png)
+
+<Tabs items={['Stack Overflow', 'Ley Chile']}>
+<Tab value="Stack Overflow">
+
+| Almacén | p50 ms | p95 ms | recall@10 |
+|---|---|---|---|
+| Aurora pgvector | 1.31 | 1.61 | 0.9271 |
+| DynamoDB | 12.72 | 14.60 | 0.9958 |
+| OpenSearch Serverless | 29.95 | 41.08 | 0.9609 |
+| S3 Vectors | 62.27 | 67.27 | 0.9613 |
+
+</Tab>
+<Tab value="Ley Chile">
+
+| Almacén | p50 ms | p95 ms | recall@10 |
+|---|---|---|---|
+| Aurora pgvector | 1.01 | 1.18 | 0.9920 |
+| DynamoDB | 9.79 | 11.03 | 1.0000 |
+| OpenSearch Serverless | 26.50 | 42.34 | 0.9892 |
+| S3 Vectors | 62.56 | 67.88 | 0.9598 |
+
+</Tab>
+</Tabs>
+
+Fuente: [`article/tables.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/tables.md), sección *Baseline* (formato de la fuente, punto decimal). Esa tabla también trae los casos `filter` y `join` de ambos corpus.
+
+- El 0,996 de DynamoDB cumple el recall del anuncio de lanzamiento ("99%+ recall", [C1](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/claims.md)). Los 12,7 ms de p50 se midieron en el cliente e incluyen el viaje de ida y vuelta.
+- El caso `join` (búsqueda más datos del documento padre) sumó entre 0,16 ms (Aurora) y 5,27 ms (DynamoDB) al p50 en Stack Overflow, con el mismo recall que `plain`.
+
+## Aurora: `ef_search`
+
+El recall bajo de Aurora viene del valor por defecto de `hnsw.ef_search` en pgvector, 40. Barrido en Stack Overflow:
+
+| caso | ef_search | p50 ms | p95 ms | recall@10 |
+|---|---|---|---|---|
+| plain | 40 | 1.31 | 1.61 | 0.9271 |
+| plain | 100 | 2.70 | 110.42 | 0.9689 |
+| plain | 200 | 3.20 | 4.25 | 0.9856 |
+| filter | 40 | 46.14 | 81.38 | 1.0000 |
+| filter | 100 | 46.29 | 81.90 | 1.0000 |
+| filter | 200 | 46.33 | 81.83 | 1.0000 |
+
+Fuente: [`article/tables.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/tables.md), sección *Aurora ef_search sweep*.
+
+- Con 200, Aurora llega a 0,986 de recall a 3,20 ms de p50.
+- Con 100, el p95 saltó a 110 ms. El artículo no lo investigó.
+- En consultas con filtro, `ef_search` no cambia nada: el plan no usa el índice HNSW. Ver [Filtros](/docs/resultados/filtros).
+
+## Límites
+
+- Hasta 100.000 vectores. Índices más grandes pueden cambiar todos estos resultados.
+- Un cliente secuencial: latencia por solicitud, sin números de throughput.
+- Una región, un modelo de embeddings, OpenSearch solo con compresión 1x.

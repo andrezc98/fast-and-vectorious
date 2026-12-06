@@ -1,0 +1,32 @@
+---
+title: La charla
+description: Evento, slides y artículo de Fast & Vectorious.
+---
+
+## Evento
+
+| | |
+|---|---|
+| Evento | AWS Student Community Day Chile 2026 |
+| Fecha | Sábado 24 de octubre de 2026, 12:15–13:00 |
+| Lugar | Duoc UC, Sede Maipú (Av. Esquina Blanca 501). Auditorio principal, piso −1, Torre 1 |
+| Formato | Presencial, español, nivel intermedio |
+| Perfil del speaker | [scdchile.cl/speakers/andres-zeballos](https://scdchile.cl/speakers/andres-zeballos) |
+
+Fuente: [`README.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/README.md).
+
+## Slides
+
+El deck está en [`slides/Fast-and-Vectorious_SCD-Chile-2026.pptx`](https://github.com/andrezc98/fast-and-vectorious/blob/main/slides/Fast-and-Vectorious_SCD-Chile-2026.pptx). La carpeta [`slides/build/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/slides/build) tiene los scripts que lo generan a partir de la plantilla en `slides/template/`.
+
+Cada afirmación de la charla sobre los servicios de AWS tiene su fuente en [`docs/claims.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/claims.md): fecha de lanzamiento, cita textual y enlace al anuncio.
+
+## Artículo
+
+[`article/article.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/article.md) (en inglés) es la versión escrita, centrada en la búsqueda con filtro: cómo armar el mismo test en los cuatro almacenes, puntuar cada respuesta contra búsqueda exacta y agrupar por cuántas filas calzan con el filtro. Incluye la segunda corrida del 24 de noviembre de 2026, con los arreglos para DynamoDB y Aurora.
+
+- Las tablas del artículo se regeneran desde los CSV de solicitudes con [`article/analysis.py`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/analysis.py) (solo biblioteca estándar de Python). El resultado está en [`article/tables.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/tables.md).
+- El código del artículo en un solo script: [`article/verify/guide_check.py`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/verify/guide_check.py).
+- Las figuras están en [`article/img/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/article/img).
+
+![Por tag: el recall de DynamoDB sube con el número de filas que calzan, y la latencia de Aurora también](https://raw.githubusercontent.com/andrezc98/fast-and-vectorious/main/article/img/00-cover.png)

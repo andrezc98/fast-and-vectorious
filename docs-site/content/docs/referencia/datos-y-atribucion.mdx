@@ -1,0 +1,23 @@
+---
+title: Datos y atribución
+description: Los dos corpus del laboratorio, de dónde vienen y bajo qué licencia.
+---
+
+## Stack Overflow en español
+
+- **Qué se usa:** 100.000 fragmentos de respuestas de es.stackoverflow.com. El filtro de cada fragmento es el primer tag de la pregunta (759 tags). Las consultas son 1.000 títulos de preguntas, cada una filtrada por su propio tag.
+- **Origen:** volcado de datos de Stack Exchange del 7 de abril de 2024, copia en archive.org (ítem `stackexchange`, archivo `es.stackoverflow.com.7z`, MD5 `6024c3ad48832ea69d34c6ed60914903`).
+- **Licencia:** CC BY-SA 4.0. La atribución exige mostrar la fuente, enlazar al post original y nombrar al autor. Toda pregunta citada en las slides lleva el enlace a la original y el nombre de su autor.
+
+Desde julio de 2024 el volcado oficial se descarga con sesión iniciada, por sitio, aceptando términos de uso propio y sin entrenar modelos de lenguaje. Stack Exchange dejó de subirlo a archive.org; la última subida oficial fue en abril de 2024 ([`docs/api-notes.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/api-notes.md) §7).
+
+## Ley Chile
+
+- **Qué se usa:** 8.851 fragmentos de 11 normas: la Constitución Política de la República y los códigos Civil, del Trabajo, Penal, de Comercio, Tributario, Procesal Penal, de Procedimiento Civil, Sanitario, de Aguas y de Minería ([`data-sources/ley-norms.tsv`](https://github.com/andrezc98/fast-and-vectorious/blob/main/data-sources/ley-norms.tsv)). Se omiten los artículos derogados, que solo dicen "Derogado". El filtro es la norma de la que viene cada fragmento.
+- **Consultas:** 1.000 preguntas generadas con Claude Haiku 5.5 en Bedrock.
+- **Origen:** Ley Chile – Biblioteca del Congreso Nacional, consultado el 8 de octubre de 2026, una solicitud por norma.
+- **Licencia:** los textos oficiales de carácter público no son objeto de propiedad intelectual. Los metadatos, esquemas y compilaciones de la BCN están bajo CC BY-NC-ND 4.0; se atribuyen como "Ley Chile – Biblioteca del Congreso Nacional" más la fecha de consulta.
+
+Los términos de la API de la BCN prohíben las extracciones masivas o sistemáticas para replicar la base de datos. Por eso el laboratorio usa un conjunto pequeño y declarado de normas ([`docs/api-notes.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/api-notes.md) §7).
+
+Fuente principal de esta página: [`README.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/README.md), sección *Atribución*.

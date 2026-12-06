@@ -1,0 +1,62 @@
+---
+title: Infraestructura (Terraform)
+description: Bootstrap de la cuenta, workflow de GitHub Actions y lo que crea infra/.
+---
+
+La infraestructura se provisiona con el workflow [`.github/workflows/infra.yml`](https://github.com/andrezc98/fast-and-vectorious/blob/main/.github/workflows/infra.yml), que corre el Terraform de [`infra/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/infra). El workflow no guarda credenciales: asume un rol de AWS por OIDC de GitHub y guarda el estado en un bucket S3.
+
+<Steps>
+<Step>
+
+### Bootstrap (una vez, desde tu máquina)
+
+[`infra/bootstrap/main.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/bootstrap/main.tf) crea el bucket de estado, el rol que asume GitHub Actions (con un permissions boundary) y una alerta de presupuesto. Sus variables van en un `terraform.tfvars` que git ignora: el ID de la cuenta (el bootstrap se niega a correr en cualquier otra), el claim `sub` de OIDC de tu repositorio y el correo para la alerta.
+
+```bash
+cd infra/bootstrap
+terraform init
+terraform apply
+```
+
+<Callout type="warn">
+El bootstrap **lee** el proveedor OIDC de GitHub (`token.actions.githubusercontent.com`), no lo crea. Si tu cuenta no lo tiene, créalo antes. El rol solo confía en el environment `lab` de GitHub, así que crea ese environment en tu fork.
+</Callout>
+
+</Step>
+<Step>
+
+### Variables del repositorio
+
+En tu fork, define las variables `AWS_ROLE_ARN` y `TF_STATE_BUCKET` con las salidas `gha_role_arn` y `state_bucket` del bootstrap. Sin ellas, el workflow se detiene en el primer paso.
+
+</Step>
+<Step>
+
+### Plan y apply
+
+El workflow solo corre a mano (`workflow_dispatch`), nunca en un push: un apply empieza a cobrar Aurora, OpenSearch y el runner.
+
+```bash
+gh workflow run infra.yml -f action=plan    # solo lee; sube el plan como artefacto
+gh workflow run infra.yml -f action=apply
+```
+
+Entradas opcionales: `vector_models` (lista JSON de modelos con índice en S3 Vectors, por defecto `["cohere"]`) y `runner_enabled` (`false` borra el runner entre sesiones para no pagarlo).
+
+</Step>
+</Steps>
+
+## Qué crea `infra/`
+
+| Archivo | Recursos |
+|---|---|
+| [`network.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/network.tf) | VPC, subred pública y privadas, endpoints de gateway (S3, DynamoDB), endpoints de interfaz (`s3vectors`, `aoss-data`), security groups |
+| [`stores.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/stores.tf) | Bucket S3 de datos, tabla DynamoDB de documentos (caso `join`), bucket e índices de S3 Vectors, grupo de colecciones y colección de OpenSearch Serverless con sus políticas, clúster Aurora Serverless v2 |
+| [`runner.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/runner.tf) | Instancia EC2 `m7g.2xlarge` (Amazon Linux 2023, ARM), rol IAM con acceso a los almacenes, rol para SageMaker |
+| [`outputs.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/outputs.tf) | `data_bucket`, `vector_bucket`, `aoss_endpoint`, `aurora_host`, `aurora_secret_arn`, `docs_table`, `sagemaker_role_arn`, `runner_instance_id` |
+
+Las tablas vectoriales de DynamoDB **no** están en Terraform: el proveedor `hashicorp/aws` no soportaba el índice vectorial cuando se armó el laboratorio ([`docs/api-notes.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/api-notes.md) §1). Las crea `fv load` desde Python, con el prefijo `fv-vec-`.
+
+La contraseña de Aurora la administra RDS en Secrets Manager (`manage_master_user_password`); el runner la lee con el ARN de la salida `aurora_secret_arn`.
+
+El runner no abre puertos de entrada. El rol incluye la política de SSM, así que el acceso es por Session Manager.

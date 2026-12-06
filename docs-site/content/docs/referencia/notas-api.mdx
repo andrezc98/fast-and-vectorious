@@ -1,0 +1,73 @@
+---
+title: Notas de API
+description: Lo que hay que saber de cada API para armar el laboratorio, resumido de docs/api-notes.md.
+---
+
+Resumen de [`docs/api-notes.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/api-notes.md), leído el 8 de octubre de 2026 en us-east-1. Ese archivo tiene los enlaces a la documentación de AWS de cada punto. Verifica contra la documentación del día.
+
+<Accordions>
+<Accordion title="DynamoDB: búsqueda vectorial">
+
+- El índice se define en `CreateTable` con `VectorIndexes` (o `UpdateTable` con `VectorIndexUpdates`). La tabla debe ser **bajo demanda** (`PAY_PER_REQUEST`).
+- `SearchSchema` acepta un atributo `HASH` (clave de partición del índice) y hasta 18 `INLINE_FILTER`. Todo atributo del `SearchSchema` debe estar en `AttributeDefinitions`.
+- El vector es una lista `L` de números `N`; se guarda como float32. Un ítem sin el atributo `HASH` se escribe en la tabla pero queda fuera del índice, sin error.
+- Consulta: `search_vectors` (API `SearchVectors`), `TopK` entre 1 y 100, sin paginación, respuesta de hasta 16 MB. Eventualmente consistente.
+- Después de que el índice queda `ACTIVE`, las primeras búsquedas pueden fallar con `ValidationException` un rato: reintenta.
+- Las búsquedas van a otro hostname; el SDK las enruta solo. `dynamodb:LeadingKeys` no aplica.
+- Filtros: en octubre de 2026 solo `=`. El 20 de noviembre de 2026 se agregaron más operadores ([`article/article.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/article.md), paso 4); el laboratorio solo probó `=`.
+- boto3 mínimo 1.43.64. Terraform no soporta el índice vectorial (proveedor 6.68.0); se crea desde Python o CloudFormation.
+
+</Accordion>
+<Accordion title="Amazon S3 Vectors">
+
+- Cliente `boto3.client("s3vectors")`. `queryMode` y prefiltrado desde botocore 1.43.106.
+- `CreateIndex`: `dataType="float32"`, `dimension` 1 a 4.096, `distanceMetric` `cosine` o `euclidean` (sin producto punto). Las claves no filtrables (máximo 10) no se pueden cambiar después.
+- Modo `ENHANCED`: aplica el filtro **antes** de la búsqueda. Se puede pedir por consulta con `queryMode` sobre un índice `CLASSIC`.
+- `PutVectors`: hasta 500 vectores y 20 MiB por llamada.
+- `QueryVectors`: `topK` hasta 10.000, 100 resultados por página. Filtros tipo Mongo: `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$exists`, `$and`, `$or`.
+- Un filtro o `returnMetadata=True` exige además `s3vectors:GetVectors` en IAM, o la consulta falla con 403.
+- Metadatos: 40 KB por vector, 2 KB filtrables, hasta 50 claves.
+- Terraform: `aws_s3vectors_vector_bucket` y `aws_s3vectors_index` desde el proveedor 6.24.0. Todos los argumentos del índice fuerzan reemplazo.
+
+</Accordion>
+<Accordion title="OpenSearch Serverless, nueva generación">
+
+- Requiere un grupo de colecciones con `generation="NEXTGEN"` y `standbyReplicas="ENABLED"`, y una colección `type="VECTORSEARCH"`.
+- Políticas de cifrado, red y acceso a datos antes de la colección. Tardan 30 a 60 s en propagarse: espera 403 mientras tanto.
+- Acceso privado: un endpoint de interfaz PrivateLink normal (EC2 `CreateVpcEndpoint`, servicio `aoss-data`), no el `CreateVpcEndpoint` propio de AOSS, que es solo para Classic.
+- Escala a cero cuando todo el grupo lleva 10 minutos sin uso. Se cobra por OCU-hora a nivel de grupo; la construcción de índices con GPU aparece como línea aparte.
+- Mapeo: `knn_vector` con `dimension` y `space_type`; no lleva `engine` ni `mode`. La compresión por defecto es 32x; el laboratorio usa `compression_level: "1x"` para comparar en igualdad.
+- Refresco (lectura después de escritura) de 10 s.
+- Cliente: `opensearch-py` con `AWSV4SignerAuth(credentials, region, "aoss")`. El nombre de servicio SigV4 es `aoss`, no `es`.
+
+</Accordion>
+<Accordion title="Aurora PostgreSQL + pgvector">
+
+- pgvector 0.8.2 disponible en Aurora PostgreSQL 17.11, entre otras. Las extensiones no se actualizan con el motor: corre `ALTER EXTENSION vector UPDATE`.
+- HNSW indexa `vector` hasta 2.000 dimensiones y `halfvec` hasta 4.000.
+- Escaneo iterativo (desde 0.8.0): `SET hnsw.iterative_scan = relaxed_order`, apagado por defecto. Límite `hnsw.max_scan_tuples` (por defecto 20.000).
+- Escala a cero con `MinCapacity=0` y `SecondsUntilAutoPause` entre 300 y 86.400. Reanudar toma unos 15 s; usa un `connect_timeout` mayor y reintenta. Una conexión abierta impide la pausa.
+- El laboratorio usa psycopg 3 con el adaptador `pgvector` sobre TLS directo, no la Data API: `COPY` binario y `SET` por sesión necesitan una sesión real.
+
+</Accordion>
+<Accordion title="Modelos de embeddings">
+
+- **Cohere Embed v4** (`cohere.embed-v4:0`): `output_dimension` 256, 512, 1.024 o 1.536; `input_type` `search_document` o `search_query`; hasta 96 textos por llamada. USD 0,12 por millón de tokens de entrada.
+- **Amazon Nova 2 Multimodal Embeddings**: dimensiones 256, 384, 1.024 o 3.072.
+- **Qwen3-Embedding-8B** (autoalojado en SageMaker): cualquier dimensión de 32 a 4.096.
+- 1.024 es la única dimensión que emiten los tres de forma nativa, y cabe en HNSW de pgvector con `vector`. Por eso el laboratorio usa 1.024.
+
+</Accordion>
+</Accordions>
+
+## Límite de dimensiones por almacén
+
+| Almacén | Máximo de dimensiones con índice ANN |
+|---|---|
+| DynamoDB | 4.096 |
+| S3 Vectors | 4.096 |
+| OpenSearch Serverless (`knn_vector`) | 16.000 |
+| Aurora pgvector HNSW, `vector` | 2.000 |
+| Aurora pgvector HNSW, `halfvec` | 4.000 |
+
+Fuente: [`docs/api-notes.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/api-notes.md) §6.

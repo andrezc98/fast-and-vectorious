@@ -1,0 +1,112 @@
+---
+title: Cargar datos y medir
+description: El flujo de la CLI fv en el runner, desde el corpus hasta los CSV por solicitud.
+---
+
+Todo esto corre en el runner EC2, desde `runner/`, con la CLI `fv` ([`runner/fv/cli.py`](https://github.com/andrezc98/fast-and-vectorious/blob/main/runner/fv/cli.py)).
+
+<Steps>
+<Step>
+
+### Clonar e instalar
+
+```bash
+git clone https://github.com/andrezc98/fast-and-vectorious
+cd fast-and-vectorious/runner
+uv sync --frozen
+```
+
+</Step>
+<Step>
+
+### Preparar el corpus
+
+<Tabs items={['Stack Overflow', 'Ley Chile']}>
+<Tab value="Stack Overflow">
+
+Desde el volcado de Stack Overflow en español ya extraído:
+
+```bash
+uv run fv so-prepare --dump <dir>
+```
+
+El filtro de cada fragmento es el primer tag de la pregunta.
+
+</Tab>
+<Tab value="Ley Chile">
+
+Las normas están listadas en [`data-sources/ley-norms.tsv`](https://github.com/andrezc98/fast-and-vectorious/blob/main/data-sources/ley-norms.tsv). Las preguntas de prueba se generan con un modelo de Bedrock:
+
+```bash
+uv run fv ley-prepare --norms ../data-sources/ley-norms.tsv --cache <dir>
+uv run fv ley-questions --model-id <id del modelo> --n 1000
+```
+
+El filtro de cada fragmento es la norma de la que viene (11 en total).
+
+</Tab>
+</Tabs>
+
+</Step>
+<Step>
+
+### Embeddings y respuesta exacta
+
+```bash
+uv run fv embed --corpus so --model cohere
+uv run fv truth --corpus so --model cohere
+```
+
+`truth` calcula el top-10 exacto de cada consulta con NumPy, con y sin filtro ([`runner/fv/vec.py`](https://github.com/andrezc98/fast-and-vectorious/blob/main/runner/fv/vec.py)). Cuando un valor del filtro tiene menos de 10 filas, el denominador del recall es el número de filas que existen.
+
+</Step>
+<Step>
+
+### Cargar y medir cada almacén
+
+```bash
+for s in ddb s3v aoss aurora; do
+  uv run fv load  --store $s --corpus so --model cohere
+  uv run fv bench --store $s --corpus so --model cohere --case filter --reps 3
+done
+```
+
+- `load` crea el índice en cada almacén y carga los vectores. En DynamoDB crea las tablas `fv-vec-*`.
+- `bench` hace 20 consultas de calentamiento, luego `--reps` pasadas sobre las 1.000 consultas, y escribe una fila CSV por solicitud (latencia, recall, ok, error). Una solicitud que falla queda registrada, nunca se descarta.
+- `--case` acepta `plain`, `filter` y `join`. El caso `join` necesita antes `uv run fv docs-load --corpus so`.
+
+</Step>
+<Step>
+
+### Agrupar los resultados
+
+`uv run fv report` resume las corridas. Para las tablas del artículo, [`article/analysis.py`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/analysis.py) regenera la línea base, el barrido de `ef_search`, las tablas por ancho de filtro y la de dos tags desde los CSV commiteados, solo con la biblioteca estándar. No necesita cuenta de AWS:
+
+```bash
+python3 article/analysis.py
+```
+
+</Step>
+</Steps>
+
+## Otros comandos
+
+| Comando | Para qué |
+|---|---|
+| `fv bakeoff --models cohere,nova,qwen` | Compara modelos de embeddings ([`results/2026-10-08/bakeoff.csv`](https://github.com/andrezc98/fast-and-vectorious/blob/main/results/2026-10-08/bakeoff.csv)) |
+| `fv qwen up` / `fv qwen down` | Levanta y borra el endpoint de SageMaker para Qwen3 |
+| `fv capacity ...` | Lee de CloudWatch la capacidad (ACU, OCU) en una ventana de tiempo |
+| `fv ask "<pregunta>" --store ddb --model cohere` | Busca una pregunta en Ley Chile y muestra los 3 artículos más cercanos |
+| `fv ddb-delete --all` | Borra todas las tablas `fv-vec-*` |
+
+## La corrida de octubre
+
+[`demo/rerun_2026_10_09.py`](https://github.com/andrezc98/fast-and-vectorious/blob/main/demo/rerun_2026_10_09.py) es el script de la corrida del 9 de octubre de 2026: la grilla completa (2 corpus × 4 almacenes × 3 casos) en orden aleatorio con semilla fija, una pasada de calentamiento por índice, el barrido de `ef_search` en Aurora, los `EXPLAIN` y la medición de arranque en frío. Su salida está en [`results/2026-10-09/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/results/2026-10-09).
+
+## El código del artículo
+
+[`article/verify/guide_check.py`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/verify/guide_check.py) junta el código del artículo en un script, y `aurora_force.py` y `aurora_scope.py` en la misma carpeta corren las pruebas de planner de Aurora. Esperan el runner (`FV_RUNNER=1`, las variables `FV_*` y el corpus bajo `FV_DATA_DIR`). Reutilizan la respuesta exacta en caché por nombre de archivo, así que usa un `FV_DATA_DIR` distinto por corpus y por corrida de embeddings.
+
+<Callout type="warn">
+`load` y `aurora_scope.py` borran y recrean la tabla `so_chunks` en Aurora. Apúntalos a una base de laboratorio.
+</Callout>

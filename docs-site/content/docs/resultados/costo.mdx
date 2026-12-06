@@ -1,0 +1,59 @@
+---
+title: Costo
+description: Costo por mil consultas, almacenamiento en reposo y el piso mensual de los almacenes con capacidad.
+---
+
+Precios de lista en us-east-1, leídos desde la Price List API el 8 de octubre de 2026 ([`results/prices.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/results/prices.md)). Todas las cifras de esta página vienen de [`results/2026-10-09/costs.json`](https://github.com/andrezc98/fast-and-vectorious/blob/main/results/2026-10-09/costs.json) salvo donde se indica otra fuente.
+
+## Por mil consultas
+
+Costo medido durante los benchmarks, con un cliente secuencial. DynamoDB: bytes de búsqueda facturados. S3 Vectors: solicitud + datos procesados + datos devueltos. Aurora y OpenSearch: ACU-hora u OCU-hora medidas en la ventana del benchmark, divididas por 9.000 consultas.
+
+| Almacén | Stack Overflow (100.000 vectores) | Ley Chile (8.851 vectores) |
+|---|---|---|
+| DynamoDB | USD 0,00013 | USD 0,00010 |
+| S3 Vectors | USD 0,0040 | USD 0,0027 |
+| OpenSearch Serverless | USD 0,0026 | USD 0,0027 |
+| Aurora pgvector | USD 0,0040 | USD 0,00018 |
+
+## Almacenamiento en reposo, por mes
+
+Solo almacenamiento, precio de lista, antes de cualquier capa gratuita (DynamoDB tiene 25 GB-mes gratis).
+
+| Almacén | Stack Overflow | Ley Chile |
+|---|---|---|
+| DynamoDB | USD 0,096 | USD 0,0086 |
+| S3 Vectors | USD 0,023 | USD 0,0021 |
+| OpenSearch Serverless | USD 0,019 | USD 0,0016 |
+| Aurora pgvector | USD 0,13 | USD 0,011 |
+
+## El piso: capacidad mientras está despierto
+
+Aurora Serverless v2 y OpenSearch Serverless cobran capacidad por hora mientras están despiertos, y solo escalan a cero tras unos 10 minutos sin tráfico. Tráfico cada pocos minutos los mantiene despiertos todo el mes. Proyectado a 730 horas con la capacidad medida:
+
+| Almacén | Capacidad mientras sirve | Cómputo mensual (730 h, precio de lista) |
+|---|---|---|
+| Aurora pgvector | 2,84 ACU en el bench de 100.000 vectores (0,67 ACU en una muestra del bench de Ley) | ~USD 249 (~USD 59 a 0,67 ACU) |
+| OpenSearch Serverless | 1 OCU de búsqueda | USD 175,20, solo cómputo de búsqueda |
+| DynamoDB | pago por solicitud | sin piso de cómputo |
+| S3 Vectors | pago por solicitud | sin piso de cómputo |
+
+Fuentes: [`results/2026-10-08/capacity.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/results/2026-10-08/capacity.md) (CloudWatch, promedios de 60 s por corrida), [`article/article.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/article.md) (paso 8). La cifra de 0,67 ACU es un solo punto de datos: mide horas despierto y capacidad con tu propio tráfico.
+
+<Callout type="warn">
+OpenSearch Serverless tuvo activa la aceleración con GPU para construir índices, y la API no permitió desactivarla a nivel de colección. Se factura aparte (`VectorIndexAccelerationOCU`) y no está en estas cifras. El almacenamiento se cobra aparte en los cuatro.
+</Callout>
+
+## Precios usados
+
+| Concepto | USD |
+|---|---|
+| DynamoDB, escritura vectorial | 0,52 por GB |
+| DynamoDB, búsqueda vectorial | 0,002 por GB buscado |
+| S3 Vectors, consulta | 0,0000025 por solicitud |
+| S3 Vectors, almacenamiento | 0,06 por GB-mes |
+| OpenSearch Serverless, OCU (indexación, búsqueda, aceleración) | 0,24 por OCU-hora cada una |
+| Aurora Serverless v2 | 0,12 por ACU-hora |
+| Cohere Embed v4 (Bedrock) | 0,12 por millón de tokens de entrada |
+
+Lista completa en [`results/prices.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/results/prices.md).

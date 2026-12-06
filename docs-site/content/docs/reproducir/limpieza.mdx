@@ -1,0 +1,56 @@
+---
+title: Limpieza
+description: Cómo borrar todo lo que crea el laboratorio para que no siga cobrando.
+---
+
+Aurora Serverless v2 y OpenSearch Serverless cobran capacidad mientras están despiertos, y el runner EC2 cobra mientras existe. Borra todo al terminar.
+
+## Laboratorio completo
+
+<Steps>
+<Step>
+
+### Tablas vectoriales de DynamoDB
+
+No están en Terraform. Desde el runner, en `runner/`:
+
+```bash
+uv run fv ddb-delete --all   # borra todas las tablas fv-vec-*
+```
+
+</Step>
+<Step>
+
+### Stack de Terraform
+
+Con el workflow, que además borra antes las tablas `fv-vec-*` y el endpoint de SageMaker `fv-qwen` si existe:
+
+```bash
+gh workflow run infra.yml -f action=destroy
+```
+
+O directo, desde `infra/`:
+
+```bash
+terraform destroy
+```
+
+</Step>
+</Steps>
+
+Si solo quieres dejar de pagar el runner entre sesiones, corre un apply con `runner_enabled` en `false`.
+
+Fuentes: [`article/article.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/article.md) (paso 8), [`.github/workflows/infra.yml`](https://github.com/andrezc98/fast-and-vectorious/blob/main/.github/workflows/infra.yml).
+
+## Proyecto de capa gratuita
+
+```bash
+cd free-tier
+./destroy.sh
+```
+
+Borra la tabla, la Lambda, la API y los logs ([`free-tier/destroy.sh`](https://github.com/andrezc98/fast-and-vectorious/blob/main/free-tier/destroy.sh)).
+
+<Callout type="warn">
+El bootstrap (`infra/bootstrap/`) tiene su propio estado local y no se borra con lo anterior. Si ya no lo usarás, corre `terraform destroy` en esa carpeta después de destruir `infra/`. El bucket de estado tiene versionado y no usa `force_destroy`, así que hay que vaciarlo, incluidas las versiones antiguas, antes de que Terraform pueda borrarlo.
+</Callout>

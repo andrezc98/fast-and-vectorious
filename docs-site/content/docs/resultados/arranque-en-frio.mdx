@@ -1,0 +1,25 @@
+---
+title: Arranque en frío
+description: Tiempo hasta el primer resultado después de unos 16 minutos sin tráfico.
+---
+
+Un servicio real tiene horas tranquilas. Se midió la primera búsqueda en cada almacén tras unos 16 minutos sin tráfico, un intento por almacén.
+
+![Tiempo hasta el primer resultado tras unos 16 minutos sin tráfico](https://raw.githubusercontent.com/andrezc98/fast-and-vectorious/main/article/img/05-cold-start.png)
+
+| Almacén | Primer resultado (incluye preparar el cliente) |
+|---|---|
+| OpenSearch Serverless | 23,2 s |
+| Aurora pgvector | 14,0 s (12,5 s para reanudar y conectar, 1,5 s la consulta) |
+| S3 Vectors | 89 ms |
+| DynamoDB | 87 ms |
+
+Fuentes: [`results/2026-10-09/cold-start.json`](https://github.com/andrezc98/fast-and-vectorious/blob/main/results/2026-10-09/cold-start.json) (datos crudos, incluye las tres primeras consultas de cada almacén) y [`article/article.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/article.md) (paso 8).
+
+Con un intento por almacén, tómalo como orden de magnitud.
+
+- Aurora estaba configurado para pausarse tras 10 minutos sin uso ([`infra/stores.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/stores.tf)).
+- OpenSearch Serverless de nueva generación escala a cero tras 10 minutos sin uso, un período que no se puede cambiar. AWS documenta entre 10 y 30 segundos para la primera solicitud después.
+- DynamoDB y S3 Vectors no tienen capacidad que despertar.
+
+Este resultado es la razón por la que el [proyecto de capa gratuita](/docs/reproducir/free-tier) usa DynamoDB: sin costo mensual fijo y sin espera en la primera consulta del día.

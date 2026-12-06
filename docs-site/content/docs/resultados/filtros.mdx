@@ -1,0 +1,113 @@
+---
+title: Filtros
+description: Recall y latencia según cuántas filas calzan con el filtro, y los arreglos para DynamoDB y Aurora.
+---
+
+Cada consulta de Stack Overflow se filtra por su propio tag. El corpus tiene 759 tags, desde `javascript` con 18.064 fragmentos hasta tags con un solo fragmento. Agrupar los resultados por la fracción del índice que calza con el filtro muestra lo que el promedio esconde.
+
+## Promedio con filtro
+
+Stack Overflow, las 1.000 consultas: Aurora 46,14 ms de p50 con recall 1,000; DynamoDB 24,18 ms con 0,899; OpenSearch 30,89 ms con 0,9996; S3 Vectors 62,39 ms con 0,958 ([`article/tables.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/tables.md)).
+
+## Por ancho del filtro
+
+![Por tag, el recall de DynamoDB y la latencia de Aurora siguen el número de filas que calzan](https://raw.githubusercontent.com/andrezc98/fast-and-vectorious/main/article/img/03-per-tag.png)
+
+Celda = recall@10 medio / latencia p50.
+
+<Tabs items={['Stack Overflow', 'Ley Chile']}>
+<Tab value="Stack Overflow">
+
+| Almacén | menos de 0,1 % (85 consultas) | 0,1–1 % (125) | 1–5 % (215) | 5 % o más (575) |
+|---|---|---|---|---|
+| Aurora pgvector | 1.000 / 0.8 ms | 1.000 / 3.5 ms | 1.000 / 15.1 ms | 1.000 / 67.6 ms |
+| DynamoDB | 0.299 / 9.7 ms | 0.767 / 15.3 ms | 0.951 / 22.6 ms | 0.996 / 25.7 ms |
+| OpenSearch Serverless | 1.000 / 24.5 ms | 1.000 / 25.6 ms | 1.000 / 27.5 ms | 0.999 / 33.8 ms |
+| S3 Vectors | 0.984 / 62.4 ms | 0.950 / 62.6 ms | 0.957 / 62.3 ms | 0.956 / 62.4 ms |
+
+</Tab>
+<Tab value="Ley Chile">
+
+El filtro más angosto de Ley Chile calza con 259 de 8.851 fragmentos (2,9 %), así que solo se llenan los dos grupos anchos.
+
+| Almacén | 1–5 % (97 consultas) | 5 % o más (903) |
+|---|---|---|
+| Aurora pgvector | 1.000 / 1.8 ms | 1.000 / 4.8 ms |
+| DynamoDB | 0.999 / 10.0 ms | 1.000 / 12.2 ms |
+| OpenSearch Serverless | 1.000 / 23.3 ms | 1.000 / 24.0 ms |
+| S3 Vectors | 0.943 / 62.6 ms | 0.961 / 62.4 ms |
+
+Con solo este corpus, la conclusión habría sido que el ancho del filtro casi no importa.
+
+</Tab>
+</Tabs>
+
+Fuente: [`article/tables.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/tables.md), secciones *Filtered queries by share of the index*. Se regenera con [`article/analysis.py`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/analysis.py).
+
+Qué hizo cada almacén:
+
+- **DynamoDB perdió vecinos en filtros angostos.** Algunos de esos tags tienen menos de 10 filas; las 62 consultas del grupo más angosto con al menos 10 filas dieron 0,323. El artículo no sabe por qué los filtros raros pierden vecinos, pero el arreglo de más abajo funcionó.
+- **Aurora se volvió lento en filtros anchos.** Recall exacto, pero el p50 subió de 0,8 a 67,6 ms. Subir `ef_search` no cambió nada.
+- **OpenSearch y S3 Vectors cambiaron poco.** OpenSearch mantuvo recall cercano a 1,0 y subió de 24,5 a 33,8 ms. S3 Vectors se quedó entre 62,3 y 62,6 ms en todos los grupos.
+
+## Dos tags en los extremos
+
+| | `asp.net` (250 filas, 3 solicitudes) | `javascript` (18.064 filas, 468 solicitudes) |
+|---|---|---|
+| Aurora pgvector | 1.000 / 2.1 ms | 1.000 / 81.0 ms |
+| DynamoDB | 0.867 / 15.3 ms | 0.999 / 26.0 ms |
+| OpenSearch Serverless | 1.000 / 27.1 ms | 0.997 / 35.6 ms |
+| S3 Vectors | 1.000 / 59.4 ms | 0.960 / 62.6 ms |
+
+Fuente: [`article/tables.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/tables.md), sección *Two tags*.
+
+## Por qué Aurora se vuelve lento: el plan
+
+Con filtro, los tres planes capturados con `EXPLAIN (ANALYZE, BUFFERS)` usaron el índice B-tree del atributo para traer todas las filas que calzan, calcularon la distancia de cada una y ordenaron con heapsort. Nunca tocaron el índice HNSW. Eso explica el recall exacto y por qué `ef_search` no cambia nada. Para `javascript`: 18.064 filas, 79.245 lecturas de buffer compartido, 83,8 ms ([`results/2026-10-09/aurora-explain.json`](https://github.com/andrezc98/fast-and-vectorious/blob/main/results/2026-10-09/aurora-explain.json)).
+
+## Los arreglos (segunda corrida, 24 de noviembre de 2026)
+
+Recursos nuevos, el mismo corpus y el mismo tipo de runner. La segunda corrida reprodujo los dos efectos. Registros y planes en [`results/2026-11-24/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/results/2026-11-24).
+
+![Izquierda: recall de DynamoDB por ancho de filtro, filtro inline contra clave de partición HASH. Derecha: p50 de Aurora por ancho de filtro, ajustes por defecto contra forzados](https://raw.githubusercontent.com/andrezc98/fast-and-vectorious/main/article/img/06-fixes.png)
+
+<Tabs items={['DynamoDB: clave de partición', 'Aurora: ajustes del planner']}>
+<Tab value="DynamoDB: clave de partición">
+
+El atributo pasa de `INLINE_FILTER` a `HASH` en el `SearchSchema` del índice. La consulta no cambia.
+
+| Ancho del filtro | `INLINE_FILTER` | `HASH` |
+|---|---|---|
+| menos de 0,1 % (85) | 0.317 / 9.6 ms | 1.000 / 13.8 ms |
+| 0,1–1 % (125) | 0.802 / 19.8 ms | 1.000 / 10.4 ms |
+| 1–5 % (215) | 0.942 / 29.3 ms | 0.996 / 17.4 ms |
+| 5 % o más (575) | 0.997 / 33.4 ms | 0.998 / 23.1 ms |
+| todas | 0.903 / 31.5 ms | 0.998 / 20.8 ms |
+
+3.000 solicitudes por tabla, sin errores.
+
+Reglas de la clave de partición: cada búsqueda debe incluir exactamente una condición `=` sobre ella, así que no se puede buscar en todos los tags ni combinar dos con `OR` en una llamada. No se puede agregar a un índice existente; requiere un índice nuevo. No es un límite de control de acceso, y un ítem escrito sin el atributo queda fuera del índice sin error.
+
+</Tab>
+<Tab value="Aurora: ajustes del planner">
+
+`enable_bitmapscan = off`, `enable_seqscan = off`, `plan_cache_mode = force_custom_plan` y `hnsw.ef_search = 100`, con un índice HNSW parcial para `javascript`. Las 1.000 consultas con filtro:
+
+| Ancho del filtro | Por defecto | Forzado, `ef_search` 100 |
+|---|---|---|
+| menos de 0,1 % | 1.000 / 0.9 ms | 1.000 / 0.9 ms |
+| 0,1–1 % | 1.000 / 3.2 ms | 1.000 / 3.0 ms |
+| 1–5 % | 1.000 / 15.8 ms | 0.975 / 2.7 ms |
+| 5 % o más | 1.000 / 68.8 ms | 0.971 / 2.5 ms |
+| todas | 1.000 / 47.3 ms (p95 85.9 ms) | 0.978 / 2.5 ms (p95 7.2 ms) |
+
+Los filtros angostos siguen exactos. Los anchos pasan al índice HNSW y ceden algo de recall. `plan_cache_mode` importa porque psycopg prepara la sentencia en el servidor tras 5 ejecuciones y Postgres puede pasar a un plan genérico que no usa el índice parcial. Si los ajustes se aplican con `SET LOCAL` dentro de una transacción, el p50 de `javascript` sube a 5,1 y 5,9 ms por las sentencias extra.
+
+</Tab>
+</Tabs>
+
+Fuente de ambas tablas: [`article/article.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/article.md) (pasos 6 y 7), con registros en [`results/2026-11-24/logs/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/results/2026-11-24/logs).
+
+<Callout type="warn">
+La medición usa solo filtros de igualdad. Desde el 20 de noviembre de 2026 DynamoDB acepta más operadores en filtros inline (`IN`, rangos, `AND`/`OR`/`NOT`), pero el laboratorio no los probó. El grupo más ancho tiene 575 consultas pero solo 5 tags, y el índice parcial de Aurora se probó en un solo tag.
+</Callout>

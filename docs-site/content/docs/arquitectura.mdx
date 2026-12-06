@@ -1,0 +1,59 @@
+---
+title: Arquitectura
+description: Los cuatro almacenes, la red privada y el runner que mide.
+---
+
+![Un runner EC2 en una VPC consulta Aurora dentro de la VPC, DynamoDB por un endpoint de gateway, S3 Vectors y OpenSearch Serverless por endpoints de interfaz, y Bedrock por el internet gateway](https://raw.githubusercontent.com/andrezc98/fast-and-vectorious/main/article/img/01-architecture.png)
+
+Todo corre en us-east-1. La infraestructura está en [`infra/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/infra) (Terraform).
+
+## Los cuatro almacenes
+
+| Almacén | Qué es | Cómo se crea en el lab | Disponible desde |
+|---|---|---|---|
+| DynamoDB | Índice vectorial sobre una tabla bajo demanda, consultado con `SearchVectors` | Desde Python (`runner/fv/stores/dynamo.py`): Terraform no soportaba el índice vectorial | Agosto de 2026 ([C1](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/claims.md)) |
+| S3 Vectors | Buckets e índices vectoriales dentro de S3 | Terraform: `aws_s3vectors_vector_bucket`, `aws_s3vectors_index` | GA diciembre de 2025 ([C2](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/claims.md)) |
+| OpenSearch Serverless (nueva generación) | Búsqueda k-NN sobre un campo `knn_vector` en una colección `VECTORSEARCH` | Terraform: grupo de colecciones `NEXTGEN`, colección y políticas; el índice desde Python | Mayo de 2026 ([C4](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/claims.md)) |
+| Aurora PostgreSQL + pgvector | Columna `vector` con índice HNSW, consultada con SQL | Terraform: clúster Serverless v2; tabla e índices desde Python | pgvector 0.8 en Aurora desde abril de 2025 ([C7](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/claims.md)) |
+
+Detalles de configuración, según [`infra/stores.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/stores.tf) y el [artículo](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/article.md):
+
+- **Aurora:** Serverless v2, PostgreSQL 17.11, de 0 a 8 ACU, pausa automática tras 600 s (10 minutos) sin uso. Índice HNSW con `m = 16`, `ef_construction = 64`, y un índice B-tree sobre el atributo de filtro.
+- **OpenSearch:** `compression_level` en `1x` para que busque sobre vectores de precisión completa como los otros tres (la nueva generación comprime 32x por defecto). La aceleración vectorial con GPU vino activa y la API no permitió desactivarla a nivel de colección; se cobra aparte.
+- **S3 Vectors:** consultas con `queryMode="ENHANCED"`, que aplica el filtro antes de la búsqueda.
+- **DynamoDB:** el atributo de filtro va como `INLINE_FILTER`. En la segunda corrida se agregó una tabla con el atributo como `HASH` (clave de partición del índice), ver [Filtros](/docs/resultados/filtros).
+
+Los cuatro reciben los mismos vectores: Cohere Embed v4 en Bedrock, 1.024 dimensiones, normalizados. 1.024 es la única dimensión que emiten los tres modelos evaluados y cabe bajo el límite de 2.000 dimensiones de HNSW en pgvector ([`docs/api-notes.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/docs/api-notes.md) §6). Cohere quedó elegido tras una comparación con Nova 2 y Qwen3 sobre 2.000 preguntas ([`results/2026-10-08/bakeoff.csv`](https://github.com/andrezc98/fast-and-vectorious/blob/main/results/2026-10-08/bakeoff.csv)).
+
+## Red
+
+Definida en [`infra/network.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/network.tf):
+
+- **Endpoints de gateway** (gratuitos) para S3 y DynamoDB.
+- **Endpoints de interfaz** (PrivateLink) para S3 Vectors (`s3vectors`) y OpenSearch Serverless (`aoss-data`), en una sola zona de disponibilidad, la del runner. El gateway de S3 no cubre S3 Vectors, que es un servicio aparte.
+- **Aurora** en subredes privadas; su security group solo acepta el puerto 5432 desde el runner.
+- La colección de OpenSearch no acepta tráfico público.
+- Bedrock (embeddings) sale por el internet gateway.
+
+<Callout type="warn">
+`SearchVectors` de DynamoDB usa un hostname distinto al de DynamoDB (`search-dynamodb.<region>.amazonaws.com` o el basado en cuenta). Un proxy o allowlist que solo conozca el hostname principal deja pasar la creación de tablas y las escrituras, y falla solo en las búsquedas. El artículo infiere, por DNS y la prefix list después de las corridas, que el endpoint de gateway cubrió esas búsquedas; no se capturaron flow logs.
+</Callout>
+
+## Runner
+
+Una instancia EC2 `m7g.2xlarge` (8 vCPU, 32 GiB, Graviton) en la misma VPC ([`infra/runner.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/runner.tf)). La memoria alcanza para calcular el top-k exacto de 100.000 × 1.024 floats con NumPy. Al arrancar instala `git`, `tmux` y `uv`, y deja los nombres de los recursos en variables de entorno `FV_*`.
+
+El código que mide está en [`runner/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/runner), un paquete Python con la CLI `fv`:
+
+- `fv/stores/`: un módulo por almacén (`dynamo.py`, `s3v.py`, `aoss.py`, `aurora.py`).
+- `fv/vec.py`: búsqueda exacta y recall@k.
+- `fv/harness.py`: el loop de medición. Un cliente, una consulta a la vez: mide latencia por solicitud, no throughput.
+- `fv/corpus/`, `fv/embed/`: preparación de los corpus y embeddings.
+
+## Los tres casos de consulta
+
+El harness mide cada almacén con tres casos (`--case`):
+
+- `plain`: top-10 sin filtro.
+- `filter`: top-10 entre las filas con el mismo atributo que la consulta (tag en Stack Overflow, norma en Ley Chile).
+- `join`: top-10 más los datos del documento padre. En Aurora es un `JOIN` en SQL; en los demás, la búsqueda y luego una lectura a una tabla de documentos en DynamoDB.

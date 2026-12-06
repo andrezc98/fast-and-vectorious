@@ -1,0 +1,47 @@
+---
+title: Requisitos y versiones
+description: Qué necesitas antes de levantar el laboratorio completo, y las versiones con las que se midió.
+---
+
+<Callout type="warn">
+El laboratorio completo crea Aurora Serverless v2, OpenSearch Serverless y una instancia EC2 `m7g.2xlarge`, que cobran mientras existen. Si solo quieres probar búsqueda vectorial, empieza por el [proyecto de capa gratuita](/docs/reproducir/free-tier).
+</Callout>
+
+## Qué necesitas
+
+- **Una cuenta de AWS** y la región us-east-1, que tiene los cuatro servicios.
+- **Acceso a Cohere Embed v4 en Amazon Bedrock** (`cohere.embed-v4:0`) para generar los embeddings.
+- **Un fork del repositorio en GitHub**, si vas a provisionar con el workflow `infra.yml`.
+- **Terraform** y **uv** en tu máquina (o en el runner).
+- **El volcado de Stack Overflow en español** (`es.stackoverflow.com.7z`), extraído, para el corpus principal. Ver [Datos y atribución](/docs/referencia/datos-y-atribucion).
+- **Salida hacia el hostname de búsqueda de DynamoDB.** `SearchVectors` va a un hostname distinto del de DynamoDB; si usas proxy o allowlist, agrega ambos.
+
+## Versiones probadas
+
+Verifica contra la documentación del día: estas son las del 8 de octubre de 2026.
+
+| Componente | Versión | Fuente |
+|---|---|---|
+| Python | 3.13 | [`runner/pyproject.toml`](https://github.com/andrezc98/fast-and-vectorious/blob/main/runner/pyproject.toml) |
+| boto3 | 1.43.109 (mínimo 1.43.106 por `queryMode` de S3 Vectors; 1.43.64 para `search_vectors` de DynamoDB) | [`runner/uv.lock`](https://github.com/andrezc98/fast-and-vectorious/blob/main/runner/uv.lock) |
+| numpy | 2.5.3 | `runner/uv.lock` |
+| opensearch-py | 3.2.0 | `runner/uv.lock` |
+| psycopg / psycopg-binary | 3.3.6 | `runner/uv.lock` |
+| pgvector (paquete Python) | 0.5.0 | `runner/uv.lock` |
+| defusedxml | 0.7.1 | `runner/uv.lock` |
+| Terraform | 1.15.2 | [`README.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/README.md) |
+| Proveedor `hashicorp/aws` | 6.68.0 | [`infra/.terraform.lock.hcl`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/.terraform.lock.hcl) |
+| Aurora PostgreSQL | 17.11 (aarch64), pgvector 0.8.2 | [`README.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/README.md) |
+| OpenSearch Serverless | nueva generación (`NEXTGEN`) | [`infra/stores.tf`](https://github.com/andrezc98/fast-and-vectorious/blob/main/infra/stores.tf) |
+| Preguntas de Ley Chile | Claude Haiku 5.5 en Bedrock (`us.anthropic.claude-haiku-5-5`) | [`README.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/README.md) |
+
+Instala las dependencias del runner exactamente como se midió:
+
+```bash
+cd runner
+uv sync --frozen
+```
+
+## Guardia de credenciales
+
+Fuera del runner EC2, la CLI `fv` se niega a arrancar si `AWS_PROFILE` no está en `LAB_PROFILES` de [`runner/fv/config.py`](https://github.com/andrezc98/fast-and-vectorious/blob/main/runner/fv/config.py). Es una protección para no correrla contra la cuenta equivocada: pon ahí el nombre de tu propio perfil. En el runner, Terraform deja `FV_RUNNER=1` y las variables `FV_*` con los nombres de los recursos.
