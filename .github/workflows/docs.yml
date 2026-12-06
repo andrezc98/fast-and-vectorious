@@ -81,14 +81,22 @@ jobs:
 
       - uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 12   # same major as local; reads allowBuilds in pnpm-workspace.yaml
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: _clean/docs-site/pnpm-lock.yaml
+      - name: Restore Next.js build cache
+        uses: actions/cache@v6
+        with:
+          path: _clean/docs-site/.next/cache
+          key: nextjs-${{ hashFiles('_clean/docs-site/pnpm-lock.yaml') }}-${{ hashFiles('_clean/docs-site/content/**', '_clean/docs-site/app/**', '_clean/docs-site/components/**', '_clean/docs-site/lib/**') }}
+          restore-keys: nextjs-${{ hashFiles('_clean/docs-site/pnpm-lock.yaml') }}-
       - name: Build
         working-directory: _clean/docs-site
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
         run: pnpm install --frozen-lockfile && pnpm build
 
       - name: Deploy to Cloudflare (Worker with static assets, config in docs-site/wrangler.jsonc)
