@@ -54,6 +54,15 @@ importers:
       postcss:
         specifier: ^8.5.34
         version: 8.5.34
+      remark-gfm:
+        specifier: ^4.0.1
+        version: 4.0.1(supports-color@7.2.0)
+      remark-mdx:
+        specifier: ^3.1.1
+        version: 3.1.1(supports-color@7.2.0)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@7.2.0)
       serve:
         specifier: ^14.2.8
         version: 14.2.8(supports-color@7.2.0)
@@ -63,6 +72,9 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
       wrangler:
         specifier: ^4.171.0
         version: 4.171.0(@types/node@26.6.11)

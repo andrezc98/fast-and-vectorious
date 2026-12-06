@@ -62,12 +62,23 @@ jobs:
         run: |
           if [ -n "$(find docs-site/content -type l)" ]; then echo "symlinks in docs-site/content, refusing"; exit 1; fi
           rm -rf _clean/docs-site/content && cp -R docs-site/content _clean/docs-site/content
-          cd _clean
-          git add -A docs-site/content
-          added=$(git diff --cached -U0 -- docs-site/content | grep -E '^\+' | grep -v '^+++' || true)
-          if echo "$added" | grep -E '^\+\s*(import|export)\s'; then echo "agent added MDX import/export, refusing"; exit 1; fi
-          # raw HTML that could run script in readers' browsers
-          if echo "$added" | grep -iE '<(script|iframe|object|embed|form|style|link|meta)\b|javascript:|\son[a-z]+\s*='; then echo "agent added raw HTML, refusing"; exit 1; fi
+          git -C _clean add -A docs-site/content
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12   # same major as local; reads allowBuilds in pnpm-workspace.yaml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: _clean/docs-site/pnpm-lock.yaml
+      - name: Install
+        working-directory: _clean/docs-site
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the agent's MDX with the MDX parser
+        working-directory: _clean/docs-site
+        run: node scripts/check-agent-mdx.mjs --self-test && node scripts/check-agent-mdx.mjs   # trusted copy from the pushed commit
 
       - name: Commit doc changes
         working-directory: _clean
@@ -82,14 +93,6 @@ jobs:
             git push "$remote" HEAD:main       # pushes made with GITHUB_TOKEN do not start another run
           fi
 
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 12   # same major as local; reads allowBuilds in pnpm-workspace.yaml
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: _clean/docs-site/pnpm-lock.yaml
       - name: Restore Next.js build cache
         uses: actions/cache@v6
         with:
@@ -100,7 +103,7 @@ jobs:
         working-directory: _clean/docs-site
         env:
           NEXT_TELEMETRY_DISABLED: 1
-        run: pnpm install --frozen-lockfile && pnpm build
+        run: pnpm build
 
       - name: Deploy to Cloudflare (Worker with static assets, config in docs-site/wrangler.jsonc)
         uses: cloudflare/wrangler-action@v4
