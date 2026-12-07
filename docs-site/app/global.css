@@ -202,3 +202,23 @@ h1, h2, h3, h4, .fv-brand { font-family: var(--font-display), var(--font-body), 
 @media (prefers-reduced-motion: reduce) {
   .fv-btn { transition: none; }
 }
+
+/* ---------- Refinements ---------- */
+/* Fumadocs draws its own line on nested active items; the marker bar replaces it */
+#nd-sidebar a[data-active='true']::before { display: none; }
+
+/* Readable measure for running text; tables, code and figures keep the full column */
+#nd-page .prose > :is(p, ul, ol, blockquote):not(:has(> img)) { max-width: 70ch; }
+#nd-page .prose > :first-child { margin-top: 0; }
+
+/* Inline code: tighter chip; inside a link it takes the link colour and drops the chip */
+#nd-page .prose :not(pre) > code { padding: 0.05em 0.3em; }
+#nd-page .prose a > code { background: transparent; padding: 0; color: inherit; }
+
+/* Tables: horizontal rules only */
+#nd-page .prose :is(th, td) { border-inline: 0 !important; }
+#nd-page .prose td:first-child { font-weight: 500; }
+
+/* Figures sit on a framed plate; dimmed slightly in dark mode so white charts do not glare */
+#nd-page .prose img { border: 1px solid var(--rule); border-radius: 8px; }
+.dark #nd-page .prose img { filter: brightness(0.88) contrast(1.05); }

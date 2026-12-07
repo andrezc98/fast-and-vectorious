@@ -12,11 +12,16 @@ function sections(): Row[] {
       const page = source.getNodePage(node);
       if (node.url !== docsRoute) rows.push({ title: String(node.name), href: node.url, description: page?.data.description });
     } else if (node.type === 'folder') {
-      const first = node.index ?? node.children.find((c) => c.type === 'page');
-      if (first && first.type === 'page') {
-        const page = source.getNodePage(first);
-        rows.push({ title: String(node.name), href: first.url, description: page?.data.description });
-      }
+      const pages = node.children.filter((c) => c.type === 'page');
+      const first = node.index ?? pages[0];
+      if (!first) continue;
+      // a folder is described by its meta.json description, its index page, or the pages it holds
+      const description = node.description
+        ? String(node.description)
+        : node.index
+          ? source.getNodePage(node.index)?.data.description
+          : pages.map((c) => String(c.name)).join(', ');
+      rows.push({ title: String(node.name), href: first.url, description });
     }
   }
   return rows;
