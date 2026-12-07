@@ -1,4 +1,10 @@
 {
   "title": "Resultados",
-  "pages": ["latencia-recall", "filtros", "costo", "arranque-en-frio"]
+  "icon": "ChartScatter",
+  "pages": [
+    "latencia-recall",
+    "filtros",
+    "costo",
+    "arranque-en-frio"
+  ]
 }

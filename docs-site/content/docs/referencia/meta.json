@@ -1,4 +1,8 @@
 {
   "title": "Referencia",
-  "pages": ["datos-y-atribucion", "notas-api"]
+  "icon": "LibraryBig",
+  "pages": [
+    "datos-y-atribucion",
+    "notas-api"
+  ]
 }

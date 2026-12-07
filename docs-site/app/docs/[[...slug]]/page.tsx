@@ -8,6 +8,7 @@ import {
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/docs/page';
 import { notFound } from 'next/navigation';
+import { icons } from 'lucide-react';
 import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
@@ -19,11 +20,19 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   if (!page) notFound();
 
   const MDX = page.data.body;
+  const Icon = page.data.icon ? icons[page.data.icon as keyof typeof icons] : undefined;
   const markdownUrl = `/llms.mdx${page.url}.md`;
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
-      <DocsTitle className="fv-title">{page.data.title}</DocsTitle>
+      <div className="fv-head">
+        {Icon && (
+          <span className="fv-icon fv-icon-xl" aria-hidden="true">
+            <Icon />
+          </span>
+        )}
+        <DocsTitle className="fv-title">{page.data.title}</DocsTitle>
+      </div>
       <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
       <div className="flex flex-row gap-2 items-center border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />

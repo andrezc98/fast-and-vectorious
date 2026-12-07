@@ -1,6 +1,7 @@
 ---
 title: Infraestructura (Terraform)
 description: Bootstrap de la cuenta, workflow de GitHub Actions y lo que crea infra/.
+icon: Server
 ---
 
 La infraestructura se provisiona con el workflow [`.github/workflows/infra.yml`](https://github.com/andrezc98/fast-and-vectorious/blob/main/.github/workflows/infra.yml), que corre el Terraform de [`infra/`](https://github.com/andrezc98/fast-and-vectorious/tree/main/infra). El workflow no guarda credenciales: asume un rol de AWS por OIDC de GitHub y guarda el estado en un bucket S3.

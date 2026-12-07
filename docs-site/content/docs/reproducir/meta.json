@@ -1,4 +1,11 @@
 {
   "title": "Reproducir el laboratorio",
-  "pages": ["requisitos", "infraestructura", "cargar-y-medir", "free-tier", "limpieza"]
+  "icon": "FlaskConical",
+  "pages": [
+    "requisitos",
+    "infraestructura",
+    "cargar-y-medir",
+    "free-tier",
+    "limpieza"
+  ]
 }

@@ -5,8 +5,8 @@ export const docsRoute = '/docs';
 export const lang: 'es' | 'en' = 'es';
 
 export const ui = {
-  es: { readDocs: 'Leer la documentación', source: 'Código en GitHub', contents: 'Contenido' },
-  en: { readDocs: 'Read the docs', source: 'Source on GitHub', contents: 'Contents' },
+  es: { readDocs: 'Leer la documentación', source: 'Código en GitHub', contents: 'Contenido', search: 'Buscar en la documentación', start: 'Empieza por', pages: (n: number) => `${n} páginas` },
+  en: { readDocs: 'Read the docs', source: 'Source on GitHub', contents: 'Contents', search: 'Search the docs', start: 'Start with', pages: (n: number) => `${n} pages` },
 }[lang];
 export const docsImageRoute = '/og/docs';
 
