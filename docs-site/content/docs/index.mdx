@@ -22,13 +22,13 @@ Si cada consulta se filtra por un atributo (un cliente, un producto, un tag), ¿
 Stack Overflow, 1.000 consultas × 3 repeticiones, sin filtro (recall@10 contra búsqueda exacta, latencia vista por el cliente):
 
 | Almacén | p50 | p95 | recall@10 |
-|---|---|---|---|
+|---|---:|---:|---:|
 | Aurora pgvector | 1,31 ms | 1,61 ms | 0,927 |
 | DynamoDB | 12,72 ms | 14,60 ms | 0,996 |
 | OpenSearch Serverless | 29,95 ms | 41,08 ms | 0,961 |
 | S3 Vectors | 62,27 ms | 67,27 ms | 0,961 |
 
-Fuente: [`article/tables.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/tables.md).
+<SourceNote>Fuente: [`article/tables.md`](https://github.com/andrezc98/fast-and-vectorious/blob/main/article/tables.md).</SourceNote>
 
 Con filtro, el promedio esconde lo importante. En los tags más raros (menos de 0,1 % de las filas), el recall medio de DynamoDB fue 0,299; en los más comunes, 0,996. Aurora devolvió resultados exactos en todos los tags, pero su p50 subió de 0,8 ms a 67,6 ms. Los dos efectos tienen arreglo: ver [Filtros](/docs/resultados/filtros).
 
