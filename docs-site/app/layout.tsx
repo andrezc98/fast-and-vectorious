@@ -1,11 +1,12 @@
-import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from 'next/font/google';
+import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 import { Provider } from '@/components/provider';
 import { lang } from '@/lib/shared';
 import './global.css';
 
-const body = Instrument_Sans({ subsets: ['latin'], variable: '--font-body' });
-const display = Bricolage_Grotesque({ subsets: ['latin'], axes: ['opsz', 'wdth'], variable: '--font-display' });
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-code' });
+// Archivo's width axis gives the expanded, instrument-panel headings; Plex carries the engineering body and figures
+const body = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-body' });
+const display = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-display' });
+const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-code' });
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
