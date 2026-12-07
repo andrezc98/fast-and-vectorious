@@ -10,6 +10,9 @@ export const ui = {
 }[lang];
 export const docsImageRoute = '/og/docs';
 
+// author's LinkedIn profile; empty hides the icon
+export const linkedinUrl = 'https://www.linkedin.com/in/andreszc';
+
 export const gitConfig = {
   user: 'andrezc98',
   repo: 'fast-and-vectorious',

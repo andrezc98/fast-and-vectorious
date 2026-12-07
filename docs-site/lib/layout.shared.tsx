@@ -1,5 +1,6 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { appName, gitConfig } from './shared';
+import { LinkedInMark } from '@/components/linkedin-mark';
+import { appName, gitConfig, linkedinUrl } from './shared';
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -17,5 +18,8 @@ export function baseOptions(): BaseLayoutProps {
       ),
     },
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
+    links: linkedinUrl
+      ? [{ type: 'icon', text: 'LinkedIn', label: 'LinkedIn', url: linkedinUrl, external: true, icon: <LinkedInMark /> }]
+      : [],
   };
 }
