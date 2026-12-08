@@ -74,43 +74,57 @@ h1, h2, h3, h4, .fv-brand { font-family: var(--font-display), var(--font-body), 
 .fv-brand .fv-brand-hit { fill: var(--accent); }
 
 /* ---------- Docs pages ---------- */
+/* Content area stays calm (Mintlify-like): the expanded heavy type belongs to the landing page */
 #nd-page .fv-title {
-  font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem);
-  font-weight: 800;
-  font-stretch: 118%;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.875rem, 1.5rem + 1.2vw, 2.25rem);
+  font-weight: 700;
+  font-stretch: 106%;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
 }
+#nd-page .fv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+#nd-page .fv-actions { display: flex; gap: 0.5rem; flex: none; padding-top: 0.35rem; }
+#nd-page .fv-desc { margin-bottom: 1rem; font-size: 1.125rem; line-height: 1.6; }
+#nd-page :is(p, span).text-fd-primary { color: var(--graphite); }
+@media (max-width: 640px) { #nd-page .fv-head { flex-direction: column; } #nd-page .fv-actions { order: 2; padding: 0; } }
 
 #nd-page .prose {
-  --tw-prose-body: var(--ink);
+  --tw-prose-body: color-mix(in srgb, var(--ink) 86%, var(--paper));
   --tw-prose-headings: var(--ink);
-  --tw-prose-links: var(--accent);
-  line-height: 1.7;
+  --tw-prose-links: var(--ink);
+  font-size: 1rem;
+  line-height: 1.75;
 }
-#nd-page .prose h2 { font-weight: 700; letter-spacing: -0.015em; margin-top: 2.5em; }
-#nd-page .prose h3 { font-weight: 700; letter-spacing: -0.01em; }
-#nd-page .prose a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
-#nd-page .prose a:hover { text-decoration-color: var(--marker); text-decoration-thickness: 3px; }
+#nd-page .prose :is(h2, h3, h4) { font-stretch: 100%; font-weight: 600; }
+#nd-page .prose h2 { font-size: 1.5rem; letter-spacing: -0.012em; margin-top: 2.25em; }
+#nd-page .prose h3 { font-size: 1.15rem; letter-spacing: -0.005em; }
+/* links: ink text, accent underline; the orange only gets loud on hover */
+#nd-page .prose a { font-weight: 500; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#nd-page .prose a:hover { color: var(--accent); text-decoration-color: currentColor; }
 
 /* Tables carry the measurements: aligned figures, quiet rules */
 #nd-page .prose table { font-variant-numeric: tabular-nums; font-size: 0.9375rem; line-height: 1.45; border-collapse: collapse; }
-#nd-page .prose :is(th, td) { padding: 0.7rem 0.85rem; vertical-align: top; }
-#nd-page .prose thead { background: color-mix(in srgb, var(--ink) 4%, var(--paper-raised)); }
+#nd-page .prose :is(th, td) { padding: 0.65rem 1rem; vertical-align: top; }
+/* header and first column read as labels, the values carry the ink */
 #nd-page .prose thead th {
   font-family: var(--font-body);
-  font-weight: 600;
-  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--graphite);
+  background: transparent;
   border-bottom: 1px solid var(--rule);
 }
+#nd-page .prose tbody td:first-child { color: var(--graphite); font-size: 0.875rem; font-weight: 400; }
 /* numeric columns (GFM ---:) line up on the right like a readout */
 #nd-page .prose :is(th, td):is([align='right'], [style*='right']) { text-align: right; white-space: nowrap; }
 #nd-page .prose tbody td { border-bottom: 1px solid var(--rule); }
-#nd-page .prose tbody tr:hover td { background: color-mix(in srgb, var(--marker) 14%, transparent); }
+#nd-page .prose tbody tr:hover td { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+#nd-page .prose tbody tr:last-child td { border-bottom: 0; }
 
 #nd-page .prose :not(pre) > code {
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
-  border: 0;
+  background: var(--color-fd-muted);
+  border: 1px solid var(--rule);
+  color: var(--ink);
   padding: 0.1em 0.35em;
   border-radius: 4px;
   font-size: 0.86em;
@@ -150,7 +164,6 @@ h1, h2, h3, h4, .fv-brand { font-family: var(--font-display), var(--font-body), 
 #nd-sidebar a svg, #nd-sidebar button svg:not(:last-child) { color: var(--graphite); }
 #nd-sidebar a[data-active='true'] svg { color: var(--accent); }
 
-.fv-head { display: flex; align-items: center; gap: 1rem; }
 
 /* ---------- Landing ---------- */
 .fv-home { width: 100%; max-width: 74rem; margin: 0 auto; padding: 0 1rem 6rem; }
@@ -303,7 +316,6 @@ h1, h2, h3, h4, .fv-brand { font-family: var(--font-display), var(--font-body), 
 #nd-sidebar a[data-active='true']::before { display: none; }
 
 /* Readable measure for running text; tables, code and figures keep the full column */
-#nd-page .prose > :is(p, ul, ol, blockquote):not(:has(> img)) { max-width: 70ch; }
 #nd-page .prose > :first-child { margin-top: 0; }
 
 /* Inline code: tighter chip; inside a link it takes the link colour and drops the chip */
@@ -312,7 +324,6 @@ h1, h2, h3, h4, .fv-brand { font-family: var(--font-display), var(--font-body), 
 
 /* Tables: horizontal rules only */
 #nd-page .prose :is(th, td) { border-inline: 0 !important; }
-#nd-page .prose td:first-child { font-weight: 500; }
 
 /* Figures sit on a framed plate; dimmed slightly in dark mode so white charts do not glare */
 #nd-page .prose img { border: 1px solid var(--rule); border-radius: 4px; }
@@ -320,16 +331,15 @@ h1, h2, h3, h4, .fv-brand { font-family: var(--font-display), var(--font-body), 
 
 /* Captioned figures, takeaways and quiet source notes */
 #nd-page .prose .fv-figure { display: block; }
-#nd-page .prose .fv-caption { display: block; margin-top: 0.6rem; font-size: 0.875rem; line-height: 1.5; color: var(--graphite); max-width: 70ch; }
+#nd-page .prose .fv-caption { display: block; margin-top: 0.6rem; font-size: 0.875rem; line-height: 1.5; color: var(--graphite); }
 #nd-page .prose .fv-finding {
-  max-width: 70ch;
   margin-block: 1.25rem;
   padding: 0.65rem 1rem;
   border-left: 2px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 5%, transparent);
   font-weight: 500;
 }
-#nd-page .prose .fv-source { max-width: 70ch; margin-block: 0.75rem 1.5rem; font-size: 0.8125rem; line-height: 1.5; color: var(--graphite); }
+#nd-page .prose .fv-source { margin-block: 0.75rem 1.5rem; font-size: 0.8125rem; line-height: 1.5; color: var(--graphite); }
 #nd-page .prose .fv-source a { color: inherit; text-decoration-color: var(--rule); }
 #nd-page .prose .fv-source a:hover { color: var(--accent); text-decoration-color: currentColor; }
 
@@ -354,3 +364,4 @@ h1, h2, h3, h4, .fv-brand { font-family: var(--font-display), var(--font-body), 
   .fv-search kbd { display: none; }
   .fv-hero-actions .fv-btn { flex: 1 1 100%; justify-content: center; }
 }
+#nd-page .prose .fv-source code { background: transparent; border: 0; padding: 0; color: inherit; }
