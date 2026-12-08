@@ -83,6 +83,20 @@ h1, h2, h3, h4, .fv-brand { font-family: var(--font-display), var(--font-body), 
   letter-spacing: -0.015em;
 }
 #nd-page .fv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+#nd-page .fv-title-row { display: flex; align-items: center; gap: 0.85rem; min-width: 0; }
+/* page icon: neutral raised tile, orange glyph, same quiet weight as the copy buttons */
+#nd-page .fv-page-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper-raised);
+  color: var(--accent);
+}
+#nd-page .fv-page-icon svg { width: 1.25rem; height: 1.25rem; stroke-width: 1.75; }
 #nd-page .fv-actions { display: flex; gap: 0.5rem; flex: none; padding-top: 0.35rem; }
 #nd-page .fv-desc { margin-bottom: 1rem; font-size: 1.125rem; line-height: 1.6; }
 #nd-page :is(p, span).text-fd-primary { color: var(--graphite); }
