@@ -1,6 +1,6 @@
 {
   "title": "Reproducir el laboratorio",
-  "icon": "FlaskConical",
+  "icon": "Reproduce",
   "pages": [
     "requisitos",
     "infraestructura",

@@ -48,7 +48,7 @@ Agrega una página nueva solo si el cambio abre un área que no cabe en ninguna 
 
 ## MDX
 
-- Frontmatter obligatorio: `title`, `description` e `icon`. `icon` es el nombre PascalCase de un ícono de Lucide (lucide.dev/icons), por ejemplo `Timer`, `Server`, `Database`. Las carpetas lo llevan en su `meta.json` (`"icon": "FlaskConical"`). Elige uno que nombre el tema de la página, no uno decorativo, y no repitas íconos entre páginas hermanas.
+- Frontmatter obligatorio: `title`, `description` e `icon`. `icon` es el nombre PascalCase de un ícono de Lucide (lucide.dev/icons), por ejemplo `Timer`, `Server`, `Database`. Las carpetas lo llevan en su `meta.json` (`"icon": "FlaskConical"`). Elige uno que nombre el tema de la página, no uno decorativo, y no repitas íconos entre páginas hermanas. Este sitio tiene íconos propios en `components/fv-icons.tsx` (Benchmark, Talk, Architecture, Results, LatencyRecall, Filters, Cost, ColdStart, Reproduce, Requirements, Infrastructure, LoadAndMeasure, FreeTier, Cleanup, Reference, DataAttribution, ApiNotes): úsalos para esas páginas y no los edites. Para una página nueva usa un nombre de Lucide.
 - `<` y `{` literales en el texto van entre comillas invertidas o se escriben con palabras ("menos de 0,1 %").
 - Componentes disponibles sin import: `<Callout type="warn">`, `<Cards>`/`<Card title href>`, `<Steps>`/`<Step>`, `<Tabs items={[...]}>`/`<Tab value>`, `<Accordions>`/`<Accordion title>`.
 - La línea de fuente bajo una tabla o cifra va en una sola línea: `<SourceNote>Fuente: [...](...)</SourceNote>`.

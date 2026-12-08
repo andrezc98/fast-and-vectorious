@@ -379,3 +379,9 @@ h1, h2, h3, h4, .fv-brand { font-family: var(--font-display), var(--font-body), 
   .fv-hero-actions .fv-btn { flex: 1 1 100%; justify-content: center; }
 }
 #nd-page .prose .fv-source code { background: transparent; border: 0; padding: 0; color: inherit; }
+
+/* Project icon set: quiet lines, only the `.hit` reading is orange (Lucide fallbacks keep the old colouring) */
+.fv-glyph .hit { fill: var(--accent); }
+#nd-page .fv-page-icon .fv-glyph,
+.fv-icon .fv-glyph { color: var(--ink); }
+#nd-sidebar a[data-active='true'] svg.fv-glyph { color: var(--ink); }

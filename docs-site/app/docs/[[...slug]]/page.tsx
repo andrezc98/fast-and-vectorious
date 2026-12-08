@@ -8,7 +8,7 @@ import {
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/docs/page';
 import { notFound } from 'next/navigation';
-import { icons } from 'lucide-react';
+import { resolveIcon } from '@/components/fv-icons';
 import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
@@ -20,7 +20,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   if (!page) notFound();
 
   const MDX = page.data.body;
-  const Icon = page.data.icon ? icons[page.data.icon as keyof typeof icons] : undefined;
+  const icon = resolveIcon(page.data.icon);
   const markdownUrl = `/llms.mdx${page.url}.md`;
 
   return (
@@ -28,9 +28,9 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
       {/* Title row like Mintlify: title left, page actions right; description under it */}
       <div className="fv-head">
         <div className="fv-title-row">
-          {Icon && (
+          {icon && (
             <span className="fv-page-icon" aria-hidden="true">
-              <Icon />
+              {icon}
             </span>
           )}
           <DocsTitle className="fv-title">{page.data.title}</DocsTitle>

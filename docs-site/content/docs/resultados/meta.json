@@ -1,6 +1,6 @@
 {
   "title": "Resultados",
-  "icon": "ChartScatter",
+  "icon": "Results",
   "pages": [
     "latencia-recall",
     "filtros",
